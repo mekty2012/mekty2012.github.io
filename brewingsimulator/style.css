@@ -1,0 +1,131 @@
+.brewing {
+  --brew-border: var(--global-border-color, #e8eaeb);
+  --brew-accent: var(--global-base-color, #2f7f93);
+  --brew-secondary: #767676;
+  --brew-acid: #c5a000;
+  --brew-sweet: #df681c;
+  --brew-bitter: #855139;
+  color: var(--global-text-color, #494e52);
+  font: 14px/1.4 -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  margin: 0 auto;
+  max-width: 1150px;
+  padding: 14px 16px 20px;
+}
+html[data-theme="dark"] .brewing {
+  --brew-border: #656565;
+  --brew-secondary: #d5d5d5;
+  --brew-acid: #f0ce3a;
+  --brew-sweet: #ff994c;
+  --brew-bitter: #d69b78;
+}
+.brewing [hidden] { display: none !important; }
+.brewing h2 { font-size: 15px; margin: 0; }
+.brewing small, .brew-readout { font-size: 12px; }
+.brewing small { display: block; }
+.brewing input, .brewing textarea, .brewing select, .brewing button { font: inherit; }
+.brewing input, .brewing textarea, .brewing select, .brewing label { margin: 0; }
+.brewing input[type="range"], .brewing input[type="checkbox"] {
+  accent-color: var(--brew-accent);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  cursor: pointer;
+  padding: 0;
+}
+.brewing output { font-variant-numeric: tabular-nums; }
+.brew-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 12px;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--brew-border);
+}
+.brewing #brew-language {
+  grid-area: 1 / 2;
+  min-height: 24px;
+  padding: 2px 6px;
+  color: var(--brew-secondary);
+  background: transparent;
+  border: 1px solid var(--brew-border);
+  border-radius: 3px;
+  font-size: 12px;
+  cursor: pointer;
+}
+#brew-language[aria-pressed="true"] [lang="ko"], #brew-language[aria-pressed="false"] [lang="en"] {
+  color: var(--global-text-color, inherit);
+  font-weight: 700;
+}
+.brew-summary, .brew-stats, .brew-sensory { display: grid; gap: 8px 13px; }
+.brew-summary { grid-area: 1 / 1; grid-template-columns: 1fr 1fr; }
+.brew-stats, .brew-sensory { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.brew-sensory { align-content: start; row-gap: 2px; }
+#sensory-reference { grid-column: 1 / -1; color: var(--brew-secondary); }
+.brew-summary strong { white-space: nowrap; }
+#sensory-0 { color: var(--brew-acid); }
+#sensory-1 { color: var(--brew-sweet); }
+#sensory-2 { color: var(--brew-bitter); }
+.brew-workspace { display: grid; grid-template-columns: minmax(220px, 250px) minmax(0, 1fr); gap: 22px; }
+.brew-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; min-height: 22px; }
+.brew-heading > h2 { margin-right: auto; }
+.brewing .brew-slider { display: flex; justify-content: space-between; gap: 6px; margin-top: 8px; }
+.brewing .brew-slider + input { width: 100%; margin: 2px 0 4px; display: block; }
+.brew-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin: 8px 0; }
+.brew-fields label, .brew-pours { display: block; }
+.brewing .brew-fields input:not([type="range"]), .brew-fields select, .brew-pours textarea {
+  box-sizing: border-box;
+  width: 100%;
+  display: block;
+  color: inherit;
+  background: var(--global-bg-color, white);
+  border: 1px solid var(--global-dark-border-color, #bdc1c4);
+  padding: 3px;
+  box-shadow: none;
+}
+.brew-pours textarea { resize: vertical; }
+#pour-help > span { display: block; }
+.brew-check { display: flex; align-items: center; gap: 5px; }
+.brewing .brew-check { margin-top: 5px; }
+.brew-options { margin-top: 8px; }
+.brew-options summary { color: var(--brew-secondary); cursor: pointer; }
+.brew-options h3 { font-size: 14px; margin: 8px 0 0; }
+.brew-options ul { margin: 5px 0; padding-left: 18px; }
+.brew-charts section + section { margin-top: 7px; }
+.brew-plot { display: block; width: 100%; height: 156px; cursor: crosshair; touch-action: pan-y; }
+.brew-readout { display: block; min-height: 17px; }
+.brew-water-readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.brewing #clear-water-time { font-size: 12px; }
+.brew-legend, .brew-water-legend { display: flex; flex-wrap: wrap; gap: 8px; }
+.brew-water-legend label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.brewing .brew-water-legend input { width: auto; accent-color: var(--series-color); }
+.brew-legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+}
+.brew-legend button::before { content: ""; width: 10px; border-top: 2px solid var(--series-color); }
+.brew-legend button[aria-pressed="false"]::before { opacity: .45; }
+.brew-legend button[aria-pressed="false"] { text-decoration: line-through; }
+.brew-legend [data-flavor="0"] { --series-color: var(--brew-acid); }
+.brew-legend [data-flavor="1"] { --series-color: var(--brew-sweet); }
+.brew-legend [data-flavor="2"] { --series-color: var(--brew-bitter); }
+.brew-water-legend [data-water="mobile"] { --series-color: #2f7f93; }
+.brew-water-legend [data-water="retained"] { --series-color: #ad7833; }
+.brew-water-legend [data-water="drained"] { --series-color: #516fa1; }
+.brew-error { color: #a33131; }
+html[data-theme="dark"] .brew-error { color: #ffacac; }
+@media (max-width: 680px) {
+  .brew-overview { grid-template-columns: minmax(0, 1fr); }
+  .brewing #brew-language { grid-area: 1 / 1; justify-self: end; }
+  .brew-summary { grid-area: 2 / 1; }
+  .brew-workspace, .brew-summary { grid-template-columns: minmax(0, 1fr); }
+  .brew-workspace { gap: 15px; }
+  .brew-workspace aside { padding-bottom: 10px; border-bottom: 1px solid var(--brew-border); }
+}

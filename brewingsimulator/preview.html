@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brewing Simulator</title>
+<link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+<!-- brewing-app -->
+<link rel="stylesheet" href="style.css">
+<script defer src="recipes.js"></script>
+<script defer src="model.js"></script>
+<script defer src="posterior.js"></script>
+<script defer src="charts.js"></script>
+<script defer src="app.js"></script>
+
+<main class="brewing" lang="en" aria-label="Brewing simulator" data-ko-label="커피 추출 시뮬레이터">
+  <noscript><p>Enable JavaScript to use the simulator.</p></noscript>
+  <p class="brew-error" id="model-error" role="alert" data-ko="저장된 모델을 불러오지 못했습니다." hidden>The saved model could not be loaded.</p>
+  <div class="brew-overview">
+    <button id="brew-language" type="button" aria-label="Show in Korean" data-ko-label="한국어로 표시" aria-pressed="false" hidden><span lang="ko">KR</span>/<span lang="en">EN</span></button>
+    <div class="brew-summary" aria-live="polite">
+      <section class="brew-stats" aria-label="Prediction" data-ko-label="예측 결과">
+        <div>TDS <strong id="tds">—</strong>
+          <small id="served-tds" hidden></small>
+          <small data-tds-target="1.35"></small>
+          <small data-tds-target="1.25"></small>
+          <small data-tds-target="1.15"></small>
+        </div>
+        <div><span data-ko="추출 수율">Extraction yield</span> <strong id="ey">—</strong></div>
+        <div><span data-ko="물 빠짐 완료">Drawdown</span> <strong id="end">—</strong></div>
+      </section>
+      <section class="brew-sensory" aria-label="Sensory tendencies" data-ko-label="향미 경향" aria-describedby="sensory-reference">
+        <div><span data-ko="산미">Acidity</span> <strong id="sensory-0">—</strong></div>
+        <div><span data-ko="단맛">Sweetness</span> <strong id="sensory-1">—</strong></div>
+        <div><span data-ko="쓴맛">Bitterness</span> <strong id="sensory-2">—</strong></div>
+        <small id="sensory-reference" title="1.25% TDS and 20% extraction yield" data-ko-title="TDS 1.25%, 추출 수율 20%" data-ko="100 = 기준값">100 = reference</small>
+      </section>
+    </div>
+  </div>
+
+  <div class="brew-workspace">
+    <aside aria-labelledby="recipe-heading">
+      <div class="brew-heading"><h2 id="recipe-heading" data-ko="레시피">Recipe</h2><small id="recipe-ratio"></small></div>
+      <form id="recipe-form">
+        <label class="brew-slider" for="dose"><span data-ko="커피 사용량">Coffee dose</span> <output for="dose" data-unit=" g"></output></label>
+        <input id="dose" name="dose_g" type="range" min="5" max="50" step="0.1" value="15">
+        <label class="brew-slider" for="temperature"><span data-ko="물 온도">Water temperature</span> <output for="temperature" data-unit=" °C"></output></label>
+        <input id="temperature" name="water_temp_c" type="range" min="50" max="100" step="0.5" value="93">
+        <label class="brew-slider" for="grind"><span data-ko="분쇄 입자 크기">Grind size</span> <output for="grind" data-unit=" µm"></output></label>
+        <input id="grind" name="grind_um" type="range" min="100" max="2000" step="10" value="950">
+        <label class="brew-slider" for="age"><span data-ko="로스팅 후 경과일">Days off roast</span> <output for="age"></output></label>
+        <input id="age" name="degassing_days" type="range" min="0" max="180" step="1" value="14">
+        <div class="brew-fields">
+          <label><span data-ko="드리퍼">Dripper</span><input name="dripper" list="drippers" value="Hario V60" required></label>
+          <label><span data-ko="종이 필터">Filter paper</span><input name="filter" list="filters"></label>
+          <label><span data-ko="추출용 물">Water</span><input name="water_name" list="waters"></label>
+        </div>
+        <datalist id="drippers"></datalist><datalist id="filters"></datalist>
+        <datalist id="waters"></datalist><datalist id="grinders"></datalist>
+        <label class="brew-pours"><span data-ko="푸어링 일정">Pour schedule</span><textarea name="pour_schedule" rows="2" required spellcheck="false" aria-describedby="pour-help">0:40, 30:70, 70:70, 100:60</textarea></label>
+        <small id="pour-help">
+          <span><span data-ko="예시">Example</span> <code>0:40, 30:70, 70:70, 100:60</code>.</span>
+          <span><span data-ko="붓기 종료 시각을 포함한 예시">To include a finish time, use</span> <code>30-44:70</code>.</span>
+        </small>
+        <label class="brew-check"><input id="cumulative" type="checkbox"><span data-ko="물 양을 누적량으로 입력">Cumulative water amounts</span></label>
+        <details class="brew-options">
+          <summary data-ko="레시피 상세 설정">More recipe settings</summary>
+          <div class="brew-fields">
+            <label><span data-ko="Agtron 측정 대상">Agtron basis</span><select name="agtron_basis"><option value="unknown" data-ko="모름">Unknown</option><option value="whole" data-ko="통원두">Whole bean</option><option value="ground" data-ko="분쇄 원두">Ground</option></select></label>
+            <label><span data-ko="Agtron 척도">Agtron scale</span><select name="agtron_scale"><option value="unknown" data-ko="모름">Unknown</option><option value="gourmet" data-ko="고메">Gourmet</option><option value="commercial" data-ko="커머셜">Commercial</option></select></label>
+            <label><span data-ko="그라인더">Grinder</span><input name="grinder" list="grinders"></label>
+          </div>
+          <label class="brew-check"><input type="checkbox" data-enable="agtron"><span data-ko="Agtron 측정값 사용">Use Agtron reading</span></label>
+          <label class="brew-slider" for="agtron">Agtron <output for="agtron"></output></label>
+          <input id="agtron" name="agtron" type="range" min="0" max="150" value="65" disabled>
+          <label class="brew-slider" for="filter-confidence"><span data-ko="필터 정보 신뢰도">Filter confidence</span> <output for="filter-confidence"></output></label>
+          <input id="filter-confidence" name="filter_confidence" type="range" min="0" max="1" step="0.05" value="1" disabled>
+          <label class="brew-slider" for="grinder-confidence"><span data-ko="그라인더 정보 신뢰도">Grinder confidence</span> <output for="grinder-confidence"></output></label>
+          <input id="grinder-confidence" name="grinder_confidence" type="range" min="0" max="1" step="0.05" value="1" disabled>
+          <label class="brew-check"><input type="checkbox" data-enable="observed-end"><span data-ko="실제 물 빠짐 시간 사용">Use observed drawdown</span></label>
+          <label class="brew-slider" for="observed-end"><span data-ko="실제 물 빠짐 완료">Observed drawdown</span> <output for="observed-end" data-format="time"></output></label>
+          <input id="observed-end" name="brew_end_s" type="range" min="30" max="900" value="180" disabled>
+          <label class="brew-check"><input type="checkbox" data-enable="beverage"><span data-ko="실제 추출액 무게 사용">Use measured cup mass</span></label>
+          <label class="brew-slider" for="beverage"><span data-ko="추출액 무게">Beverage mass</span> <output for="beverage" data-unit=" g"></output></label>
+          <input id="beverage" name="beverage_g" type="range" min="10" max="1000" value="200" disabled>
+          <label class="brew-slider" for="bypass"><span data-ko="바이패스 물">Bypass water</span> <output for="bypass" data-unit=" g"></output></label>
+          <input id="bypass" name="bypass_water_g" type="range" min="0" max="300" value="0">
+        </details>
+        <p class="brew-error" id="recipe-error" role="alert" hidden></p>
+      </form>
+    </aside>
+
+    <div class="brew-charts">
+      <section aria-labelledby="water-heading">
+        <div class="brew-heading">
+          <h2 id="water-heading" data-ko="물의 양과 흐름">Water &amp; flow</h2>
+          <div class="brew-water-legend" role="group" aria-label="Water curves" data-ko-label="물의 양 그래프">
+            <label><input type="checkbox" data-water="mobile" checked> <span data-ko="드리퍼에 고인 물">Free in dripper</span></label>
+            <label><input type="checkbox" data-water="retained" checked> <span data-ko="커피가 머금은 물">Held by grounds</span></label>
+            <label><input type="checkbox" data-water="drained" checked> <span data-ko="컵에 모인 물">Collected in cup</span></label>
+          </div>
+        </div>
+        <canvas id="water-chart" class="brew-plot" tabindex="0" aria-label="Water mass over time. Use the arrow keys to inspect values, Enter to pin the time, or Escape to clear the pin." data-ko-label="시간에 따른 물의 무게. 방향키로 값을 확인하고 Enter 키로 시점을 고정하거나 Esc 키로 해제하세요."></canvas>
+        <div class="brew-water-readout">
+          <output class="brew-readout" id="water-readout">Click the graph to pin a time.</output>
+          <button type="button" id="clear-water-time" data-ko="고정 해제" hidden>Clear pin</button>
+        </div>
+      </section>
+      <section aria-labelledby="flavor-heading">
+        <div class="brew-heading">
+          <h2 id="flavor-heading" data-ko="향미 용출">Flavor dissolution</h2>
+          <select id="curve-type" aria-label="Dissolution curve" data-ko-label="용출 곡선"><option value="cumulative" data-ko="용출량">Dissolved</option><option value="contact" data-ko="용출 속도">Release rate</option></select>
+          <div class="brew-legend" role="group" aria-label="Flavor series" data-ko-label="향미 곡선">
+            <button type="button" data-flavor="0" aria-pressed="true" data-ko="산미">Acidity</button>
+            <button type="button" data-flavor="1" aria-pressed="true" data-ko="단맛">Sweetness</button>
+            <button type="button" data-flavor="2" aria-pressed="true" data-ko="쓴맛">Bitterness</button>
+          </div>
+        </div>
+        <canvas id="flavor-chart" class="brew-plot" tabindex="0" aria-label="Flavor curves over time. Use the arrow keys to move along the chart." data-ko-label="시간에 따른 향미 곡선. 방향키로 그래프를 살펴보세요."></canvas>
+        <output class="brew-readout" id="flavor-readout"></output>
+        <small id="flavor-total" data-ko="물 빠짐이 끝날 때 세 향미의 예상 용출량 합계를 100%로 표시합니다.">100% is the combined modeled total at full drawdown.</small>
+      </section>
+      <details class="brew-options" id="curve-settings">
+        <summary data-ko="곡선 설정">Curve settings</summary>
+        <div class="brew-fields" id="flavor-controls"></div>
+        <section aria-labelledby="intrinsic-heading">
+          <h3 id="intrinsic-heading" data-ko="고유 용출 속도">Intrinsic rates</h3>
+          <canvas id="intrinsic-chart" class="brew-plot" tabindex="0" aria-label="Intrinsic flavor rates over time. Use the arrow keys to move along the chart." data-ko-label="시간에 따른 향미의 고유 용출 속도. 방향키로 그래프를 살펴보세요."></canvas>
+          <output class="brew-readout" id="intrinsic-readout"></output>
+        </section>
+        <section aria-labelledby="kernel-heading">
+          <h3 id="kernel-heading" data-ko="지연 커널">Delay kernel</h3>
+          <canvas id="kernel-chart" class="brew-plot" tabindex="0" aria-label="Delay density over time. Use the arrow keys to move along the chart." data-ko-label="시간에 따른 지연 확률밀도. 방향키로 그래프를 살펴보세요."></canvas>
+          <output class="brew-readout" id="kernel-readout"></output>
+        </section>
+      </details>
+      <details class="brew-options">
+        <summary data-ko="모델 설명">Model notes</summary>
+        <ul id="model-notes"></ul>
+        <p><a href="https://sca.coffee/sca-news/25/issue-13/towards-a-new-brewing-chart-xpj8t" data-ko="향미 점수의 근거 · UC 데이비스 드립 커피 연구">Sensory model source · UC Davis drip-coffee research</a></p>
+      </details>
+    </div>
+  </div>
+</main>
